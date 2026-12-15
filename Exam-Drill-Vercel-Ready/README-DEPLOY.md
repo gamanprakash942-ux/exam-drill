@@ -1,4 +1,4 @@
-# Exam Drill — Vercel-ready static website
+# Exam Drill — Vercel -ready static website
 
 This folder is ready to deploy as a plain HTML website on Vercel. `index.html` is at the project root; there is no build step, framework, package installation, or Git connection required.
 
