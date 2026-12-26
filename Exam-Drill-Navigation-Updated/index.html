@@ -801,7 +801,7 @@ textarea, select, input { max-width: 100%; }
         </button>
         <button type="button" class="mode mode-wide" id="btn-syllabus">
           <span class="mode-title">Syllabus</span>
-          <span class="mode-desc">Tick off each unit of the Physics, Chemistry and Mathematics syllabus as you finish it.</span>
+          <span class="mode-desc">Track JEE units or AP Inter BiPC chapters in Physics, Chemistry, Botany and Zoology.</span>
         </button>
       </div>
 
@@ -815,6 +815,7 @@ textarea, select, input { max-width: 100%; }
 
       <div id="panel-ipe" role="tabpanel" aria-labelledby="tab-ipe" hidden>
         <h2>IPE written practice</h2>
+        <button type="button" class="mode" id="btn-ipe-bipc"><span class="mode-title">BiPC IPE syllabus</span><span class="mode-desc">View and tick chapters for both years: Physics, Chemistry, Botany and Zoology.</span></button>
         <p class="syl-note">Board-style questions that need a written answer. Write your answer, then compare it with the model answer and rate yourself.</p>
         <div class="filter">
           <label for="ipe-subject">Subject</label>
@@ -830,6 +831,8 @@ textarea, select, input { max-width: 100%; }
       <div id="panel-practicals" role="tabpanel" aria-labelledby="tab-practicals" hidden>
         <h2>Practicals</h2>
         <p class="syl-note">Procedure, principle and precautions for each experiment, plus viva questions. Experiments with a 3D model also have a step-by-step walkthrough and a voice teacher. Tick an experiment once you have practised it.</p>
+        <label for="practical-subject">Choose practical subject</label>
+        <select id="practical-subject"><option value="all">All subjects</option><option>Physics</option><option>Chemistry</option><option>Botany</option><option>Zoology</option></select>
         <div id="practical-list"></div>
       </div>
     </section>
@@ -837,11 +840,13 @@ textarea, select, input { max-width: 100%; }
     <!-- SYLLABUS CHECKLIST -->
     <section id="syllabus" class="screen" hidden>
       <div class="bar">
-        <button type="button" class="link" data-home>Back to home</button>
+        <button type="button" class="link" id="syllabus-back">Back</button>
         <p id="syllabus-total"></p>
       </div>
-      <h2>JEE Main Paper 1 syllabus</h2>
-      <p class="syl-note">Tick each unit when you have finished studying it. Unit names follow the NTA syllabus. For the topics inside each unit, check the official PDF at jeemain.nta.nic.in.</p>
+      <h2>Syllabus checklist</h2>
+      <label for="syllabus-track">Choose syllabus</label>
+      <select id="syllabus-track"><option value="jee">JEE Main Paper 1</option><option value="bipc">AP Inter BiPC — all subjects (1st & 2nd year)</option></select>
+      <p class="syl-note">Tick each unit when you have finished studying it. Tick topics as you finish them. BiPC chapter checklist for 2026–27. Confirm prescribed topics with BIEAP or your college; this is not a full textbook or question bank.</p>
       <div id="syllabus-list"></div>
     </section>
 
@@ -3289,11 +3294,19 @@ function updatePoolInfo() {
   $("btn-test").disabled = pool.length === 0;
 }
 
+// AP Inter BiPC chapter checklist (2026–27 reference; verify with BIEAP).
+const BIPC_TOPICS = {"Physics · 1st year": ["Units and Measurements", "Motion in a Straight Line", "Motion in a Plane", "Laws of Motion", "Work, Energy and Power", "System of Particles and Rotational Motion", "Gravitation", "Mechanical Properties of Solids", "Mechanical Properties of Fluids", "Thermal Properties of Matter", "Thermodynamics", "Kinetic Theory", "Oscillations", "Waves"], "Physics · 2nd year": ["Electric Charges and Fields", "Electrostatic Potential and Capacitance", "Current Electricity", "Moving Charges and Magnetism", "Magnetism and Matter", "Electromagnetic Induction", "Alternating Current", "Electromagnetic Waves", "Ray Optics and Optical Instruments", "Wave Optics", "Dual Nature of Radiation and Matter", "Atoms", "Nuclei", "Semiconductor Devices"], "Chemistry · 1st year": ["Some Basic Concepts of Chemistry", "Structure of Atom", "Classification of Elements and Periodicity in Properties", "Chemical Bonding and Molecular Structure", "Thermodynamics", "Equilibrium", "Redox Reactions", "Organic Chemistry: Some Basic Principles and Techniques", "Hydrocarbons"], "Chemistry · 2nd year": ["Solutions", "Electrochemistry", "Chemical Kinetics", "d- and f-Block Elements", "Coordination Compounds", "Haloalkanes and Haloarenes", "Alcohols, Phenols and Ethers", "Aldehydes, Ketones and Carboxylic Acids", "Amines", "Biomolecules"], "Botany · 1st year": ["Biological Classification", "Plant Kingdom", "Morphology of Flowering Plants", "Anatomy of Flowering Plants", "Cell: The Unit of Life", "Biomolecules", "Cell Cycle and Cell Division", "Photosynthesis in Higher Plants", "Respiration in Plants", "Plant Growth and Development"], "Botany · 2nd year": ["Sexual Reproduction in Flowering Plants", "Principles of Inheritance and Variation", "Molecular Basis of Inheritance", "Microbes in Human Welfare", "Biotechnology: Principles, Processes and Applications", "Ecosystem"], "Zoology · 1st year": ["The Living World", "Animal Kingdom", "Structural Organisation in Animals", "Breathing and Exchange of Gases", "Body Fluids and Circulation", "Excretory Products and Their Elimination", "Locomotion and Movement", "Neural Control and Coordination", "Chemical Coordination and Integration"], "Zoology · 2nd year": ["Human Reproduction", "Reproductive Health", "Principles of Inheritance and Variation", "Molecular Basis of Inheritance", "Evolution", "Human Health and Disease", "Biotechnology and Its Applications", "Organisms and Populations", "Biodiversity and Conservation"]};
+let syllabusTrack = "jee";
+let syllabusReturn = "objective";
+function activeSyllabus() { return syllabusTrack === "bipc" ? BIPC_TOPICS : SYLLABUS; }
+function coverageKey(subject, unit) { return syllabusTrack === "bipc" ? "bipc:" + subject + ":" + unit : unit; }
+$("syllabus-track").addEventListener("change", e => { syllabusTrack = e.target.value; renderSyllabus(); });
+
 function renderSyllabus() {
   const list = $("syllabus-list");
   list.replaceChildren();
 
-  Object.entries(SYLLABUS).forEach(([subject, units]) => {
+  Object.entries(activeSyllabus()).forEach(([subject, units]) => {
     const group = el("fieldset", "syl-group");
     const legend = el("legend");
     legend.dataset.subject = subject;
@@ -3303,10 +3316,10 @@ function renderSyllabus() {
       const label = el("label", "syl-item");
       const box = document.createElement("input");
       box.type = "checkbox";
-      box.checked = Boolean(progress.covered[unit]);
+      box.checked = Boolean(progress.covered[coverageKey(subject, unit)]);
       box.addEventListener("change", () => {
-        if (box.checked) progress.covered[unit] = true;
-        else delete progress.covered[unit];
+        if (box.checked) progress.covered[coverageKey(subject, unit)] = true;
+        else delete progress.covered[coverageKey(subject, unit)];
         saveProgress();
         refreshSyllabusCounts();
       });
@@ -3324,8 +3337,8 @@ function refreshSyllabusCounts() {
   let done = 0;
   let total = 0;
   document.querySelectorAll("#syllabus-list legend").forEach((legend) => {
-    const units = SYLLABUS[legend.dataset.subject];
-    const covered = units.filter((u) => progress.covered[u]).length;
+    const units = activeSyllabus()[legend.dataset.subject];
+    const covered = units.filter((u) => progress.covered[coverageKey(legend.dataset.subject, u)]).length;
     done += covered;
     total += units.length;
     legend.textContent = legend.dataset.subject + " (" + covered + " of " + units.length + " units)";
@@ -3436,12 +3449,13 @@ function rateIpe(gotIt) {
 
 /* ---- Practicals ---- */
 function renderPracticalList() {
+  const selected = $("practical-subject").value;
   const list = $("practical-list");
   list.replaceChildren();
 
   list.appendChild(el("h3", "", "Viva voce"));
   const vivaGrid = el("div", "modes");
-  Object.keys(VIVA).forEach((subject) => {
+  Object.keys(VIVA).filter(subject => selected === "all" || subject === selected).forEach((subject) => {
     const button = el("button", "mode");
     button.type = "button";
     button.appendChild(el("span", "mode-title", subject + " viva questions"));
@@ -3451,7 +3465,7 @@ function renderPracticalList() {
   });
   list.appendChild(vivaGrid);
 
-  [...new Set(PRACTICALS.map((p) => p.subject))].forEach((subject) => {
+  [...new Set(PRACTICALS.map((p) => p.subject))].filter(subject => selected === "all" || subject === selected).forEach((subject) => {
     list.appendChild(el("h3", "", subject));
     const grid = el("div", "modes");
     PRACTICALS.forEach((p, i) => {
@@ -3466,6 +3480,9 @@ function renderPracticalList() {
     list.appendChild(grid);
   });
 
+  if ((selected === "Botany" || selected === "Zoology") && !PRACTICALS.some(p => p.subject === selected)) {
+    list.appendChild(el("p", "syl-note", selected + " practical experiments have not been added yet. Check your college practical manual."));
+  }
   const record = document.createElement("details");
   record.appendChild(el("summary", "", "How to write your practical record"));
   const checklist = el("ul", "checklist");
@@ -3782,7 +3799,12 @@ $("btn-daily").addEventListener("click", () => {
   updatePoolInfo();
   startTest();
 });
-$("btn-syllabus").addEventListener("click", () => { renderSyllabus(); show("syllabus"); });
+$("btn-syllabus").addEventListener("click", () => { syllabusReturn = "objective"; renderSyllabus(); show("syllabus"); });
+$("btn-ipe-bipc").addEventListener("click", () => {
+  syllabusReturn = "ipe"; syllabusTrack = "bipc"; $("syllabus-track").value = "bipc";
+  renderSyllabus(); show("syllabus");
+});
+$("syllabus-back").addEventListener("click", () => { renderHome(); showTab(syllabusReturn); });
 
 $("card").addEventListener("click", flipCard);
 $("btn-card-help").addEventListener("click", () => { $("card-help").hidden = !$("card-help").hidden; });
@@ -3893,6 +3915,7 @@ buildFilter();
 updatePoolInfo();
 buildIpeFilter();
 updateIpeInfo();
+$("practical-subject").addEventListener("change", renderPracticalList);
 renderPracticalList();
 renderHome();
 
